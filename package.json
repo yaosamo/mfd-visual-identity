@@ -1,0 +1,9 @@
+{
+  "name": "mfd-visual-identity",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Military avionics MFD monochrome green visual identity",
+  "scripts": {
+    "dev": "python3 -m http.server 4200 --bind 127.0.0.1"
+  }
+}

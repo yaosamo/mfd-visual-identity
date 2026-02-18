@@ -1,0 +1,216 @@
+:root {
+  --bg: #000000;
+  --phosphor-core: #00ff55;
+  --phosphor-bright: #33ff77;
+  --phosphor-dim: #00aa33;
+  --phosphor-faint: #005522;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--phosphor-core);
+  font-family: Eurostile, Microgramma, "IBM Plex Mono", monospace;
+  letter-spacing: 0.04em;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+body {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+.dashboard {
+  width: min(1500px, 100vw - 48px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(320px, 420px));
+  gap: 64px;
+  justify-content: center;
+  align-items: center;
+}
+
+.widget {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #000;
+  position: relative;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  overflow: hidden;
+  padding: 24px;
+  opacity: var(--flicker, 1);
+}
+
+.widget-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  shape-rendering: crispEdges;
+}
+
+.sym {
+  stroke: var(--phosphor-core);
+  fill: none;
+  filter: drop-shadow(0 0 8px rgba(0, 255, 85, 0.4));
+}
+
+.sym text,
+.overlay-text {
+  fill: var(--phosphor-core);
+  text-shadow: 0 0 6px rgba(0, 255, 85, 0.65);
+}
+
+.small {
+  font-size: 14px;
+}
+
+.std {
+  font-size: 18px;
+}
+
+.menu {
+  font-size: 20px;
+}
+
+.emph {
+  font-size: 30px;
+  letter-spacing: 0.02em;
+}
+
+.num {
+  letter-spacing: 0.02em;
+}
+
+.value {
+  cursor: pointer;
+}
+
+.value:hover,
+.panel-action:hover {
+  fill: var(--phosphor-bright);
+}
+
+.metric-row {
+  cursor: pointer;
+}
+
+.metric-row.selected rect {
+  display: block;
+}
+
+.metric-row rect {
+  display: none;
+  stroke: var(--phosphor-core);
+  stroke-width: 1;
+  fill: none;
+}
+
+.metric-row.disabled {
+  opacity: 0.35;
+}
+
+.compass-ring {
+  stroke-width: 3;
+}
+
+.tick-minor {
+  stroke-width: 1;
+}
+
+.tick-major {
+  stroke-width: 2;
+}
+
+.heading-pointer {
+  fill: var(--phosphor-bright);
+  stroke: var(--phosphor-bright);
+  stroke-width: 1;
+}
+
+.waypoint {
+  animation: blink-1hz 1s steps(2, end) infinite;
+}
+
+.auto-box {
+  stroke-width: 2;
+}
+
+.auto-box.active,
+.stby-box.active {
+  stroke: var(--phosphor-bright);
+  filter: drop-shadow(0 0 8px rgba(0, 255, 85, 0.4));
+}
+
+.horizon-group {
+  transition: transform 250ms cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+.compass-rotor {
+  transition: transform 400ms linear;
+}
+
+.warning {
+  animation: blink-2hz 0.5s steps(2, end) infinite;
+}
+
+.scanlines,
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 1px,
+    rgba(0, 0, 0, 0.3) 1px,
+    rgba(0, 0, 0, 0.3) 2px
+  );
+}
+
+.vignette {
+  background: radial-gradient(circle at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+@keyframes blink-1hz {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.1%,
+  100% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes blink-2hz {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.1%,
+  100% {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 1400px) {
+  .dashboard {
+    grid-template-columns: minmax(320px, 420px);
+    padding: 24px 0;
+  }
+}
