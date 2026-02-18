@@ -43,17 +43,67 @@ function buildEngineWidget() {
   svg.appendChild(g);
 
   const rows = [
-    { label: 'TAS:', value: '356', col: 'L' },
-    { label: 'CAS:', value: '332', col: 'L' },
-    { label: 'MACH:', value: '0.82', col: 'L' },
-    { label: 'GS:', value: '362', col: 'L' },
-    { label: 'ALT:', value: '15141', col: 'R' },
-    { label: 'V/S:', value: '+820', col: 'R' },
-    { label: 'AOA:', value: '4.8', col: 'R' },
-    { label: 'EGT:', value: 'OFF', col: 'R', disabled: true }
+    {
+      label: 'TAS:',
+      col: 'L',
+      disabled: false,
+      value: 356,
+      next: (v) => Math.max(220, Math.min(480, v + (Math.random() - 0.5) * 8)),
+      fmt: (v) => `${Math.round(v)}`.padStart(3, '0')
+    },
+    {
+      label: 'CAS:',
+      col: 'L',
+      disabled: false,
+      value: 332,
+      next: (v) => Math.max(200, Math.min(430, v + (Math.random() - 0.5) * 7)),
+      fmt: (v) => `${Math.round(v)}`.padStart(3, '0')
+    },
+    {
+      label: 'MACH:',
+      col: 'L',
+      disabled: false,
+      value: 0.82,
+      next: (v) => Math.max(0.4, Math.min(1.2, v + (Math.random() - 0.5) * 0.03)),
+      fmt: (v) => v.toFixed(2)
+    },
+    {
+      label: 'GS:',
+      col: 'L',
+      disabled: false,
+      value: 362,
+      next: (v) => Math.max(200, Math.min(500, v + (Math.random() - 0.5) * 10)),
+      fmt: (v) => `${Math.round(v)}`.padStart(3, '0')
+    },
+    {
+      label: 'ALT:',
+      col: 'R',
+      disabled: false,
+      value: 15141,
+      next: (v) => Math.max(12000, Math.min(19999, v + (Math.random() - 0.5) * 90)),
+      fmt: (v) => `${Math.round(v)}`.padStart(5, '0')
+    },
+    {
+      label: 'V/S:',
+      col: 'R',
+      disabled: false,
+      value: 820,
+      next: (v) => Math.max(-2200, Math.min(2200, v + (Math.random() - 0.5) * 140)),
+      fmt: (v) => `${Math.round(v) >= 0 ? '+' : ''}${Math.round(v)}`
+    },
+    {
+      label: 'AOA:',
+      col: 'R',
+      disabled: false,
+      value: 4.8,
+      next: (v) => Math.max(-2, Math.min(15, v + (Math.random() - 0.5) * 0.45)),
+      fmt: (v) => v.toFixed(1)
+    },
+    { label: 'EGT:', col: 'R', disabled: true, value: 'OFF', next: (v) => v, fmt: (v) => v }
   ];
 
   const groups = [];
+  const liveRows = [];
   rows.forEach((row, i) => {
     const r = i % 4;
     const xBase = row.col === 'L' ? 30 : 224;
@@ -62,10 +112,16 @@ function buildEngineWidget() {
     const rowG = svgEl('g', { class: `metric-row${row.disabled ? ' disabled' : ''}` });
     rowG.appendChild(svgEl('rect', { x: xBase - 6, y: y - 16, width: 168, height: 22 }));
     addText(rowG, { x: xBase + 70, y, 'text-anchor': 'end' }, row.label, 'small');
-    addText(rowG, { x: xBase + 82, y, 'text-anchor': 'start' }, row.value, 'std num value');
+    const valueNode = addText(
+      rowG,
+      { x: xBase + 82, y, 'text-anchor': 'start' },
+      row.fmt(row.value),
+      'std num value'
+    );
 
     g.appendChild(rowG);
     groups.push(rowG);
+    liveRows.push({ row, rowG, valueNode });
   });
 
   addText(g, { x: 210, y: 384, 'text-anchor': 'middle' }, 'MENU', 'menu');
@@ -76,6 +132,25 @@ function buildEngineWidget() {
       if (!rowG.classList.contains('disabled')) rowG.classList.add('selected');
     });
   });
+
+  const activeRows = liveRows.filter((item) => !item.row.disabled);
+  let sweepGeneration = 0;
+  function runSweep() {
+    sweepGeneration += 1;
+    const gen = sweepGeneration;
+    activeRows.forEach((item, i) => {
+      setTimeout(() => {
+        if (gen !== sweepGeneration) return;
+        item.row.value = item.row.next(item.row.value);
+        item.valueNode.textContent = item.row.fmt(item.row.value);
+        item.rowG.classList.add('selected');
+        setTimeout(() => item.rowG.classList.remove('selected'), 110);
+      }, i * 90);
+    });
+  }
+
+  runSweep();
+  setInterval(runSweep, 980);
 
   return root;
 }
@@ -90,7 +165,7 @@ function buildCompassWidget() {
   svg.appendChild(defs);
 
   const scene = svgEl('g', { id: 'compass-scene', class: 'sym' });
-  const rotor = svgEl('g', { class: 'compass-rotor' });
+  const rotor = svgEl('g', { class: 'compass-rotor', id: 'compass-rotor' });
 
   rotor.appendChild(svgEl('circle', { cx: 210, cy: 210, r: 160, class: 'compass-ring' }));
 
@@ -154,18 +229,14 @@ function buildCompassWidget() {
   svg.appendChild(bloom);
   svg.appendChild(scene);
 
-  let heading = 0;
-  setInterval(() => {
-    heading = (heading + 12 + Math.random() * 10) % 360;
-    rotor.style.transform = `rotate(${-heading}deg)`;
-    rotor.style.transformOrigin = '210px 210px';
-  }, 900);
+  rotor.style.transform = 'rotate(0deg)';
+  rotor.style.transformOrigin = '210px 210px';
 
   setInterval(() => {
     autoBox.classList.toggle('active');
   }, 1600);
 
-  return root;
+  return { root, rotor };
 }
 
 function buildAttitudeWidget() {
@@ -183,7 +254,11 @@ function buildAttitudeWidget() {
   const maskRing = svgEl('circle', { cx: 210, cy: 210, r: 170, 'stroke-width': 3 });
   scene.appendChild(maskRing);
 
-  const horizonGroup = svgEl('g', { class: 'horizon-group', 'clip-path': 'url(#att-clip)' });
+  const horizonGroup = svgEl('g', {
+    class: 'horizon-group',
+    id: 'att-horizon',
+    'clip-path': 'url(#att-clip)'
+  });
   horizonGroup.appendChild(svgEl('line', { x1: 40, y1: 210, x2: 380, y2: 210, 'stroke-width': 3 }));
 
   for (let deg = -30; deg <= 30; deg += 10) {
@@ -228,28 +303,35 @@ function buildAttitudeWidget() {
   svg.appendChild(bloom);
   svg.appendChild(scene);
 
-  let roll = 0;
-  let pitch = 0;
-  setInterval(() => {
-    roll = Math.max(-22, Math.min(22, roll + (Math.random() - 0.5) * 14));
-    pitch = Math.max(-26, Math.min(26, pitch + (Math.random() - 0.5) * 18));
-    horizonGroup.style.transform = `rotate(${roll.toFixed(1)}deg) translateY(${pitch.toFixed(1)}px)`;
-    horizonGroup.style.transformOrigin = '210px 210px';
-  }, 700);
+  horizonGroup.style.transform = 'rotate(0deg) translateY(0px)';
+  horizonGroup.style.transformOrigin = '210px 210px';
 
   setInterval(() => {
     stbyBox.classList.toggle('active');
     warn.classList.toggle('warning');
   }, 2000);
 
-  return root;
+  return { root, horizonGroup };
 }
 
 function mount() {
+  const hint = htmlEl('div', { class: 'overlay-text small' });
+  hint.textContent = 'MOVE YOUR MOUSE';
+  hint.style.position = 'fixed';
+  hint.style.top = '10px';
+  hint.style.left = '50%';
+  hint.style.transform = 'translateX(-50%)';
+  hint.style.pointerEvents = 'none';
+  hint.style.zIndex = '20';
+
   const dashboard = htmlEl('section', { class: 'dashboard' });
-  dashboard.appendChild(buildEngineWidget());
-  dashboard.appendChild(buildCompassWidget());
-  dashboard.appendChild(buildAttitudeWidget());
+  const engine = buildEngineWidget();
+  const compass = buildCompassWidget();
+  const attitude = buildAttitudeWidget();
+  app.appendChild(hint);
+  dashboard.appendChild(engine);
+  dashboard.appendChild(compass.root);
+  dashboard.appendChild(attitude.root);
   app.appendChild(dashboard);
 
   document.querySelectorAll('.screen').forEach((screen) => {
@@ -257,6 +339,23 @@ function mount() {
       const v = 0.97 + Math.random() * 0.03;
       screen.style.setProperty('--flicker', v.toFixed(3));
     }, 80);
+  });
+
+  function updateByMouse(clientX, clientY) {
+    const nx = (clientX / window.innerWidth) * 2 - 1;
+    const ny = (clientY / window.innerHeight) * 2 - 1;
+
+    const heading = nx * 180;
+    compass.rotor.style.transform = `rotate(${-heading.toFixed(1)}deg)`;
+
+    const roll = nx * 22;
+    const pitch = ny * 28;
+    attitude.horizonGroup.style.transform = `rotate(${roll.toFixed(1)}deg) translateY(${pitch.toFixed(1)}px)`;
+  }
+
+  window.addEventListener('mousemove', (e) => updateByMouse(e.clientX, e.clientY));
+  window.addEventListener('touchmove', (e) => {
+    if (e.touches[0]) updateByMouse(e.touches[0].clientX, e.touches[0].clientY);
   });
 }
 
